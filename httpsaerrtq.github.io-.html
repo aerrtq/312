@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🧩 连方拼图 · 三年级数学（二次缩小）</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(145deg, #f2ebe4 0%, #e0d3c8 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Roboto', system-ui, sans-serif;
+            padding: 12px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 1000px;
+            height: 100vh;
+            max-height: 1000px;
+            display: flex;
+            flex-direction: column;
+            background: #fdf8f3;
+            border-radius: 48px;
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+            padding: 16px 20px 12px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4px 10px 4px;
+            gap: 8px;
+            border-bottom: 2px dashed #d9c6b8;
+        }
+
+        .grid-size-control {
+            display: flex;
+            gap: 6px;
+            background: #ece0d6;
+            padding: 4px;
+            border-radius: 40px;
+        }
+
+        .size-btn {
+            background: transparent;
+            border: none;
+            padding: 6px 16px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #5e3e2e;
+            border-radius: 32px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+        }
+
+        .size-btn.active {
+            background: #b29887;
+            color: white;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .timer-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #e5d5c9;
+            padding: 4px 14px;
+            border-radius: 36px;
+        }
+
+        .timer-display {
+            font-size: 1.6rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            background: #3f3129;
+            color: #fae3b3;
+            padding: 2px 14px;
+            border-radius: 32px;
+            letter-spacing: 2px;
+            box-shadow: inset 0 2px 6px #00000033;
+        }
+
+        .btn {
+            background: #f1e7df;
+            border: none;
+            border-radius: 36px;
+            padding: 6px 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #3b2c23;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #b8a293, 0 2px 6px rgba(0,0,0,0.05);
+            transition: all 0.1s;
+            border: 1px solid #fff6ee;
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #9e887a, 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .canvas-wrapper {
+            flex: 1 1 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 8px 0 6px;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        #gridCanvas {
+            display: block;
+            background: #fffaf5;
+            border-radius: 20px;
+            box-shadow: inset 0 0 0 1.5px #e2cfc0, 0 6px 10px -3px rgba(90, 60, 40, 0.15);
+            cursor: pointer;
+            touch-action: none;
+            margin: 0 auto;
+        }
+
+        .pieces-panel {
+            background: #e9dbd1;
+            border-radius: 30px 30px 20px 20px;
+            padding: 8px 10px;
+            margin-top: 2px;
+            box-shadow: inset 0 1px 5px #fff8, 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .pieces-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-left: 6px;
+            margin-bottom: 6px;
+            color: #4d3629;
+            letter-spacing: 0.5px;
+        }
+
+        .pieces-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px 8px;
+        }
+
+        .piece-card {
+            background: #fffbf6;
+            padding: 6px 4px 4px 4px;
+            border-radius: 20px;
+            box-shadow: 0 4px 0 #ab9182, 0 2px 5px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+            border: 2px solid #f1dfd2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .piece-card.selected {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #8b6f5f, 0 4px 8px rgba(0,0,0,0.12);
+            border-color: #c9ab99;
+            background: #fff5ec;
+        }
+
+        .piece-canvas {
+            display: block;
+            width: 52px;
+            height: 52px;
+            background: #fcf3ea;
+            border-radius: 12px;
+            margin-bottom: 2px;
+        }
+
+        .piece-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #4f3527;
+            background: #e9cfbf;
+            padding: 2px 8px;
+            border-radius: 30px;
+        }
+
+        .info-tip {
+            display: flex;
+            justify-content: space-between;
+            margin: 4px 8px 0;
+            color: #5e4538;
+            font-weight: 500;
+            font-size: 0.8rem;
+        }
+
+        .footer-note {
+            font-size: 0.75rem;
+            text-align: right;
+            color: #8b7163;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="toolbar">
+        <div class="grid-size-control">
+            <button class="size-btn" data-size="6,3">6 x 3</button>
+            <button class="size-btn" data-size="6,4">6 x 4</button>
+            <button class="size-btn active" data-size="6,6">6 x 6</button>
+        </div>
+        <div class="timer-section">
+            <span class="timer-display" id="timerDisplay">00:00</span>
+            <button class="btn" id="timerBtn">⏱️ 计时</button>
+        </div>
+    </div>
+
+    <div class="canvas-wrapper">
+        <canvas id="gridCanvas"></canvas>
+    </div>
+
+    <div style="display: flex; gap: 10px; justify-content: center; margin: 2px 0 4px;">
+        <button class="btn" id="resetBtn">🔄 还原</button>
+    </div>
+
+    <div class="pieces-panel">
+        <div class="pieces-title">🧱 点击选中·再点旋转·点击网格放置/清除</div>
+        <div class="pieces-container" id="piecesContainer"></div>
+        <div class="info-tip">
+            <span>💡 点击已有连方可清除</span>
+            <span class="footer-note">二连·三连·四连</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        "use strict";
+
+        // ---------- 再次缩小十分之一：64px * 0.9 = 57.6，取整为58px ----------
+        const FIXED_CELL_SIZE = 58; 
+        
+        const canvas = document.getElementById('gridCanvas');
+        const ctx = canvas.getContext('2d');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerBtn = document.getElementById('timerBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const piecesContainer = document.getElementById('piecesContainer');
+
+        let gridRows = 6;
+        let gridCols = 6;
+        let cellSize = FIXED_CELL_SIZE; 
+
+        let placedPieces = [];
+        let nextPieceId = 1000;
+        
+        let selectedPieceDef = null;
+        let selectedRotationIndex = 0;
+        
+        let timerInterval = null;
+        let timerSeconds = 0;
+        let isTiming = false;
+
+        const sizeBtns = document.querySelectorAll('.size-btn');
+
+        // ---------- 旋转工具 ----------
+        function rotateMatrix(matrix) {
+            const rows = matrix.length, cols = matrix[0].length;
+            const rotated = Array(cols).fill().map(() => Array(rows).fill(0));
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    rotated[j][rows - 1 - i] = matrix[i][j];
+                }
+            }
+            return rotated;
+        }
+
+        function generateRotations(baseMatrix) {
+            const rotations = [];
+            let current = baseMatrix.map(row => [...row]);
+            const seen = new Set();
+            for (let r = 0; r < 4; r++) {
+                const key = JSON.stringify(current);
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    rotations.push(current.map(row => [...row]));
+                }
+                current = rotateMatrix(current);
+            }
+            return rotations;
+        }
+
+        // 基础形状
+        const dominoMatrix = [[1, 1]];
+        const triI_Matrix = [[1, 1, 1]];
+        const triL_Matrix = [[1, 0], [1, 1]];
+        const tetraI_Matrix = [[1, 1, 1, 1]];
+        const tetraO_Matrix = [[1, 1], [1, 1]];
+        const tetraL_Matrix = [[1, 0, 0], [1, 1, 1]];
+        const tetraT_Matrix = [[1, 1, 1], [0, 1, 0]];
+        const tetraZ_Matrix = [[1, 1, 0], [0, 1, 1]];
+
+        const pieceDefinitions = [
+            { name: '二连·一字', base: dominoMatrix, color: '#E2847C' },
+            { name: '三连·一字', base: triI_Matrix, color: '#6D8EA0' },
+            { name: '三连·L', base: triL_Matrix, color: '#E6B87D' },
+            { name: '四连·I', base: tetraI_Matrix, color: '#8BA88A' },
+            { name: '四连·O', base: tetraO_Matrix, color: '#E2A07F' },
+            { name: '四连·L', base: tetraL_Matrix, color: '#B296C4' },
+            { name: '四连·T', base: tetraT_Matrix, color: '#7EB2A0' },
+            { name: '四连·Z', base: tetraZ_Matrix, color: '#E2AB9D' }
+        ];
+
+        const pieces = pieceDefinitions.map(def => ({
+            name: def.name,
+            rotations: generateRotations(def.base),
+            color: def.color,
+        }));
+
+        function setCanvasSize() {
+            const width = gridCols * FIXED_CELL_SIZE;
+            const height = gridRows * FIXED_CELL_SIZE;
+            canvas.width = width;
+            canvas.height = height;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            cellSize = FIXED_CELL_SIZE;
+            drawGrid();
+        }
+
+        function drawGrid() {
+            const w = canvas.width, h = canvas.height;
+            const cellW = w / gridCols;
+            const cellH = h / gridRows;
+            
+            ctx.clearRect(0, 0, w, h);
+            
+            ctx.strokeStyle = '#d4c3b7';
+            ctx.lineWidth = 1.6;
+            for (let i = 0; i <= gridCols; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * cellW, 0);
+                ctx.lineTo(i * cellW, h);
+                ctx.stroke();
+            }
+            for (let i = 0; i <= gridRows; i++) {
+                ctx.beginPath();
+                ctx.moveTo(0, i * cellH);
+                ctx.lineTo(w, i * cellH);
+                ctx.stroke();
+            }
+
+            placedPieces.forEach(piece => {
+                const matrix = piece.matrix;
+                const color = piece.color;
+                const startRow = piece.row;
+                const startCol = piece.col;
+                
+                for (let r = 0; r < matrix.length; r++) {
+                    for (let c = 0; c < matrix[0].length; c++) {
+                        if (matrix[r][c] === 1) {
+                            const x = (startCol + c) * cellW;
+                            const y = (startRow + r) * cellH;
+                            ctx.fillStyle = color;
+                            ctx.fillRect(x + 1.8, y + 1.8, cellW - 3.6, cellH - 3.6);
+                            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                            ctx.fillRect(x + 3.5, y + 3.5, 4.5, 4.5);
+                            ctx.strokeStyle = '#7d6658';
+                            ctx.lineWidth = 2.0;
+                            ctx.strokeRect(x + 1.2, y + 1.2, cellW - 2.4, cellH - 2.4);
+                        }
+                    }
+                }
+            });
+        }
+
+        function canPlace(matrix, startRow, startCol) {
+            for (let r = 0; r < matrix.length; r++) {
+                for (let c = 0; c < matrix[0].length; c++) {
+                    if (matrix[r][c] === 1) {
+                        const row = startRow + r;
+                        const col = startCol + c;
+                        if (row < 0 || row >= gridRows || col < 0 || col >= gridCols) return false;
+                        if (placedPieces.some(p => {
+                            for (let pr = 0; pr < p.matrix.length; pr++) {
+                                for (let pc = 0; pc < p.matrix[0].length; pc++) {
+                                    if (p.matrix[pr][pc] === 1) {
+                                        if (p.row + pr === row && p.col + pc === col) return true;
+                                    }
+                                }
+                            }
+                            return false;
+                        })) return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function addPiece(pieceDef, rotationIdx, row, col) {
+            const matrix = pieceDef.rotations[rotationIdx];
+            if (!canPlace(matrix, row, col)) return false;
+            
+            placedPieces.push({
+                id: nextPieceId++,
+                pieceDef: pieceDef,
+                rotation: rotationIdx,
+                matrix: matrix,
+                row, col,
+                color: pieceDef.color,
+            });
+            drawGrid();
+            return true;
+        }
+
+        function removePieceAt(row, col) {
+            const idx = placedPieces.findIndex(p => {
+                for (let r = 0; r < p.matrix.length; r++) {
+                    for (let c = 0; c < p.matrix[0].length; c++) {
+                        if (p.matrix[r][c] === 1 && p.row + r === row && p.col + c === col) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            });
+            if (idx !== -1) {
+                placedPieces.splice(idx, 1);
+                drawGrid();
+                return true;
+            }
+            return false;
+        }
+
+        function clearAllPieces() {
+            placedPieces = [];
+            drawGrid();
+        }
+
+        function handleCanvasClick(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            
+            const canvasX = (e.clientX - rect.left) * scaleX;
+            const canvasY = (e.clientY - rect.top) * scaleY;
+            
+            const col = Math.floor(canvasX / cellSize);
+            const row = Math.floor(canvasY / cellSize);
+            if (row < 0 || row >= gridRows || col < 0 || col >= gridCols) return;
+
+            if (removePieceAt(row, col)) return;
+            if (selectedPieceDef) {
+                addPiece(selectedPieceDef, selectedRotationIndex, row, col);
+            }
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60);
+            const secs = timerSeconds % 60;
+            timerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function startTimer() {
+            if (timerInterval) return;
+            isTiming = true;
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                isTiming = false;
+            }
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timerSeconds = 0;
+            updateTimerDisplay();
+        }
+
+        function resetGame() {
+            clearAllPieces();
+            resetTimer();
+        }
+
+        function renderPieceCards() {
+            piecesContainer.innerHTML = '';
+            pieces.forEach((piece) => {
+                const card = document.createElement('div');
+                card.className = 'piece-card';
+                if (selectedPieceDef === piece) card.classList.add('selected');
+                
+                const smallCanvas = document.createElement('canvas');
+                smallCanvas.width = 60; smallCanvas.height = 60;
+                smallCanvas.className = 'piece-canvas';
+                const sCtx = smallCanvas.getContext('2d');
+                
+                const matrix = piece.rotations[selectedPieceDef === piece ? selectedRotationIndex : 0];
+                const blockSize = 14;
+                const offsetX = (60 - (matrix[0].length * blockSize)) / 2;
+                const offsetY = (60 - (matrix.length * blockSize)) / 2;
+                sCtx.clearRect(0, 0, 60, 60);
+                for (let r=0; r<matrix.length; r++) {
+                    for (let c=0; c<matrix[0].length; c++) {
+                        if (matrix[r][c]) {
+                            sCtx.fillStyle = piece.color;
+                            sCtx.fillRect(offsetX + c*blockSize, offsetY + r*blockSize, blockSize-1, blockSize-1);
+                            sCtx.strokeStyle = '#5f4d40';
+                            sCtx.lineWidth = 1.2;
+                            sCtx.strokeRect(offsetX + c*blockSize, offsetY + r*blockSize, blockSize-1, blockSize-1);
+                        }
+                    }
+                }
+                
+                const label = document.createElement('div');
+                label.className = 'piece-label';
+                label.textContent = piece.name;
+                card.appendChild(smallCanvas);
+                card.appendChild(label);
+                
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (selectedPieceDef === piece) {
+                        selectedRotationIndex = (selectedRotationIndex + 1) % piece.rotations.length;
+                    } else {
+                        selectedPieceDef = piece;
+                        selectedRotationIndex = 0;
+                    }
+                    renderPieceCards();
+                });
+                piecesContainer.appendChild(card);
+            });
+        }
+
+        function setGridSize(rows, cols) {
+            gridRows = rows; gridCols = cols;
+            clearAllPieces();
+            setCanvasSize();
+            sizeBtns.forEach(btn => {
+                const [r,c] = btn.dataset.size.split(',').map(Number);
+                btn.classList.toggle('active', r===rows && c===cols);
+            });
+        }
+
+        function init() {
+            setCanvasSize();
+            renderPieceCards();
+            
+            canvas.addEventListener('click', handleCanvasClick);
+            
+            sizeBtns.forEach(btn => btn.addEventListener('click', () => {
+                const [r,c] = btn.dataset.size.split(',').map(Number);
+                setGridSize(r, c);
+            }));
+            
+            timerBtn.addEventListener('click', () => isTiming ? pauseTimer() : startTimer());
+            resetBtn.addEventListener('click', resetGame);
+            
+            selectedPieceDef = pieces[0];
+            selectedRotationIndex = 0;
+            renderPieceCards();
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
